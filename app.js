@@ -1005,6 +1005,29 @@
   // Afastamento cardíaco, liberação e risco cirúrgico são rascunhos — revise o texto
   // antes de usar de verdade. O atestado segue exatamente o modelo que você ditou.
 
+  // Cada exame cardiológico é uma solicitação própria (uma folha cada), com CID e
+  // justificativa individuais — diferente dos exames de sangue, que saem juntos.
+  function modeloSolicitacaoExame(nomeExame) {
+    return {
+      titulo: `Solicitação — ${nomeExame}`,
+      campos: [
+        { id: 'paciente', label: 'Paciente', tipo: 'texto' },
+        { id: 'data', label: 'Data', tipo: 'data' },
+        { id: 'cid', label: 'CID', tipo: 'texto' },
+        { id: 'justificativa', label: 'Justificativa clínica', tipo: 'textarea' }
+      ],
+      gerar: v => [
+        `Solicitação de exame: ${nomeExame}`,
+        '',
+        `Paciente: ${v.paciente || '(nome do paciente)'}`,
+        `Data: ${formatarDataLonga(v.data)}`,
+        `CID: ${v.cid || '___'}`,
+        '',
+        `Justificativa clínica: ${v.justificativa || '___'}`
+      ].join('\n')
+    };
+  }
+
   const TIPOS_DOCUMENTO = {
     atestado: {
       titulo: 'Atestado médico',
@@ -1039,8 +1062,17 @@
       titulo: 'Risco cirúrgico',
       especial: 'riscoCirurgico'
     },
-    solicitacaoExames: {
-      titulo: 'Solicitação de exames',
+    exameEcoTranstoracico: modeloSolicitacaoExame('Ecocardiograma transtorácico'),
+    exameEletrocardiograma: modeloSolicitacaoExame('Eletrocardiograma de 12 derivações'),
+    exameMapa24h: modeloSolicitacaoExame('MAPA 24 horas'),
+    exameHolter24h: modeloSolicitacaoExame('Holter 24 horas'),
+    exameTesteErgometrico: modeloSolicitacaoExame('Teste ergométrico'),
+    exameCateterismo: modeloSolicitacaoExame('Cateterismo cardíaco'),
+    exameCintilografia: modeloSolicitacaoExame('Cintilografia de perfusão miocárdica (repouso e estresse)'),
+    exameAngiotc: modeloSolicitacaoExame('AngioTC de coronárias'),
+    exameRessonanciaCoracao: modeloSolicitacaoExame('Ressonância magnética do coração (repouso e estresse)'),
+    solicitacaoExamesLaboratoriais: {
+      titulo: 'Solicitação — Exames laboratoriais',
       especial: 'solicitacaoExames'
     },
     lme: {
@@ -1275,19 +1307,7 @@
     });
   }
 
-  // ── Solicitação de exames (cardiológicos + laboratoriais, por checklist) ──
-
-  const EXAMES_CARDIOLOGICOS = [
-    'Ecocardiograma transtorácico',
-    'Eletrocardiograma de 12 derivações',
-    'MAPA 24 horas',
-    'Holter 24 horas',
-    'Teste ergométrico',
-    'Cateterismo cardíaco',
-    'Cintilografia de perfusão miocárdica (repouso e estresse)',
-    'AngioTC de coronárias',
-    'Ressonância magnética do coração (repouso e estresse)'
-  ];
+  // ── Solicitação de exames laboratoriais (checklist único, todos na mesma folha) ──
 
   const EXAMES_LABORATORIAIS = [
     'Hemograma completo',
@@ -1317,9 +1337,6 @@
       ${campoDocumento({ id: 'cid', label: 'CID', tipo: 'texto' }, '')}
       ${campoDocumento({ id: 'justificativa', label: 'Justificativa clínica', tipo: 'textarea' }, '')}
 
-      <h2 class="titulo-secao">Exames cardiológicos</h2>
-      ${listaChecksExame(EXAMES_CARDIOLOGICOS, 'exame-card')}
-
       <h2 class="titulo-secao">Exames laboratoriais</h2>
       ${listaChecksExame(EXAMES_LABORATORIAIS, 'exame-lab')}
 
@@ -1330,13 +1347,10 @@
   }
 
   function gerarTextoSolicitacaoExames(v) {
-    const linhas = ['Solicitação de exames', '', `Paciente: ${v.paciente || '(nome do paciente)'}`, `Data: ${formatarDataLonga(v.data)}`];
+    const linhas = ['Solicitação de exames laboratoriais', '', `Paciente: ${v.paciente || '(nome do paciente)'}`, `Data: ${formatarDataLonga(v.data)}`];
     if (v.cid) linhas.push(`CID: ${v.cid}`);
     if (v.justificativa) linhas.push(`Justificativa clínica: ${v.justificativa}`);
     linhas.push('');
-    if (v.cardiologicos.length) {
-      linhas.push('Exames cardiológicos solicitados:', ...v.cardiologicos.map(e => `- ${e}`), '');
-    }
     if (v.laboratoriais.length) {
       linhas.push('Exames laboratoriais solicitados:', ...v.laboratoriais.map(e => `- ${e}`));
     }
@@ -1349,7 +1363,6 @@
     function coletar() {
       const v = {};
       camposSimples.forEach(id => { v[id] = document.getElementById('doc-' + id).value; });
-      v.cardiologicos = [...document.querySelectorAll('.exame-card:checked')].map(c => c.value);
       v.laboratoriais = [...document.querySelectorAll('.exame-lab:checked')].map(c => c.value);
       return v;
     }
@@ -1363,7 +1376,7 @@
       el.addEventListener('input', atualizar);
       el.addEventListener('change', atualizar);
     });
-    document.querySelectorAll('.exame-card, .exame-lab').forEach(cb => cb.addEventListener('change', atualizar));
+    document.querySelectorAll('.exame-lab').forEach(cb => cb.addEventListener('change', atualizar));
     atualizar();
 
     document.getElementById('btn-copiar-documento').addEventListener('click', async () => {
