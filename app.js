@@ -1039,6 +1039,10 @@
       titulo: 'Risco cirúrgico',
       especial: 'riscoCirurgico'
     },
+    solicitacaoExames: {
+      titulo: 'Solicitação de exames',
+      especial: 'solicitacaoExames'
+    },
     lme: {
       titulo: 'LME — Laudo de Medicamentos de Alto Custo',
       arquivoPdf: 'lme-pronto.pdf',
@@ -1271,12 +1275,114 @@
     });
   }
 
+  // ── Solicitação de exames (cardiológicos + laboratoriais, por checklist) ──
+
+  const EXAMES_CARDIOLOGICOS = [
+    'Ecocardiograma transtorácico',
+    'Eletrocardiograma de 12 derivações',
+    'MAPA 24 horas',
+    'Holter 24 horas',
+    'Teste ergométrico',
+    'Cateterismo cardíaco',
+    'Cintilografia de perfusão miocárdica (repouso e estresse)',
+    'AngioTC de coronárias',
+    'Ressonância magnética do coração (repouso e estresse)'
+  ];
+
+  const EXAMES_LABORATORIAIS = [
+    'Hemograma completo',
+    'Função renal (ureia, creatinina)',
+    'Eletrólitos (sódio, potássio)',
+    'Colesterol total e frações',
+    'Glicemia',
+    'Hemoglobina glicada',
+    'Função tireoidiana (TSH, T4 livre)',
+    'Cinética do ferro',
+    'PCR'
+  ];
+
+  function listaChecksExame(exames, classe) {
+    return exames.map(nome => `
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;text-transform:none;font-size:13.5px;font-weight:400">
+        <input type="checkbox" class="${classe}" value="${escaparHtml(nome)}" style="width:auto;margin-top:3px;flex:none">
+        <span>${escaparHtml(nome)}</span>
+      </label>`).join('');
+  }
+
+  function corpoSolicitacaoExames() {
+    const hoje = new Date().toISOString().slice(0, 10);
+    return `
+      ${campoDocumento({ id: 'paciente', label: 'Paciente', tipo: 'texto' }, '')}
+      ${campoDocumento({ id: 'data', label: 'Data', tipo: 'data' }, hoje)}
+      ${campoDocumento({ id: 'cid', label: 'CID', tipo: 'texto' }, '')}
+      ${campoDocumento({ id: 'justificativa', label: 'Justificativa clínica', tipo: 'textarea' }, '')}
+
+      <h2 class="titulo-secao">Exames cardiológicos</h2>
+      ${listaChecksExame(EXAMES_CARDIOLOGICOS, 'exame-card')}
+
+      <h2 class="titulo-secao">Exames laboratoriais</h2>
+      ${listaChecksExame(EXAMES_LABORATORIAIS, 'exame-lab')}
+
+      <h2 class="titulo-secao">Texto pronto</h2>
+      <div class="texto-corrido" id="doc-resultado"></div>
+      <button class="botao-primario" id="btn-copiar-documento">📋 Copiar texto</button>
+    `;
+  }
+
+  function gerarTextoSolicitacaoExames(v) {
+    const linhas = ['Solicitação de exames', '', `Paciente: ${v.paciente || '(nome do paciente)'}`, `Data: ${formatarDataLonga(v.data)}`];
+    if (v.cid) linhas.push(`CID: ${v.cid}`);
+    if (v.justificativa) linhas.push(`Justificativa clínica: ${v.justificativa}`);
+    linhas.push('');
+    if (v.cardiologicos.length) {
+      linhas.push('Exames cardiológicos solicitados:', ...v.cardiologicos.map(e => `- ${e}`), '');
+    }
+    if (v.laboratoriais.length) {
+      linhas.push('Exames laboratoriais solicitados:', ...v.laboratoriais.map(e => `- ${e}`));
+    }
+    return linhas.join('\n').trim();
+  }
+
+  function montarSolicitacaoExames() {
+    const camposSimples = ['paciente', 'data', 'cid', 'justificativa'];
+
+    function coletar() {
+      const v = {};
+      camposSimples.forEach(id => { v[id] = document.getElementById('doc-' + id).value; });
+      v.cardiologicos = [...document.querySelectorAll('.exame-card:checked')].map(c => c.value);
+      v.laboratoriais = [...document.querySelectorAll('.exame-lab:checked')].map(c => c.value);
+      return v;
+    }
+
+    function atualizar() {
+      document.getElementById('doc-resultado').textContent = gerarTextoSolicitacaoExames(coletar());
+    }
+
+    camposSimples.forEach(id => {
+      const el = document.getElementById('doc-' + id);
+      el.addEventListener('input', atualizar);
+      el.addEventListener('change', atualizar);
+    });
+    document.querySelectorAll('.exame-card, .exame-lab').forEach(cb => cb.addEventListener('change', atualizar));
+    atualizar();
+
+    document.getElementById('btn-copiar-documento').addEventListener('click', async () => {
+      const ok = await copiarTexto(gerarTextoSolicitacaoExames(coletar()));
+      toast(ok ? 'Texto copiado!' : 'Não copiou automaticamente — toque e segure no texto pra selecionar e copiar.');
+    });
+  }
+
   function abrirDocumento(chave) {
     const tipo = TIPOS_DOCUMENTO[chave];
     if (!tipo) return;
     if (tipo.especial === 'riscoCirurgico') {
       abrirModal(tipo.titulo, corpoRiscoCirurgico());
       montarRiscoCirurgico();
+      return;
+    }
+    if (tipo.especial === 'solicitacaoExames') {
+      abrirModal(tipo.titulo, corpoSolicitacaoExames());
+      montarSolicitacaoExames();
       return;
     }
     abrirModal(tipo.titulo, corpoFormularioDocumento(tipo));
