@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Evolução">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="styles.css">
+<title>Minha Evolução</title>
+</head>
+<body>
+
+<header class="topo">
+  <div>
+    <p class="topo-saudacao" id="saudacao">Olá</p>
+    <h1 class="topo-titulo" id="topo-titulo">Evolução de saúde</h1>
+  </div>
+  <button class="botao-icone" id="btn-ajustes" aria-label="Ajustes">⚙</button>
+</header>
+
+<main id="conteudo">
+
+  <!-- ══════════ EVOLUÇÃO DE SAÚDE ══════════ -->
+  <section class="aba" data-aba="saude">
+    <div class="cartao-resumo">
+      <p class="rotulo">Nos últimos 30 dias</p>
+      <div class="cartao-resumo-linha">
+        <div><span class="rotulo">Evoluções</span><strong id="resumo-total">0</strong></div>
+      </div>
+    </div>
+
+    <input type="search" id="busca-paciente" class="busca-paciente" placeholder="🔍 Buscar por paciente...">
+
+    <div id="lista-saude"></div>
+  </section>
+
+  <!-- ══════════ ESTUDO ══════════ -->
+  <section class="aba oculto" data-aba="estudo">
+    <div id="lista-estudo"></div>
+  </section>
+
+  <!-- ══════════ DOCUMENTOS ══════════ -->
+  <section class="aba oculto" data-aba="documentos">
+    <p class="ajuda">Atestado, afastamento, liberação e risco cirúrgico — preencha os campos e copie o texto pronto.</p>
+    <div id="lista-documentos"></div>
+  </section>
+
+  <!-- ══════════ AJUSTES ══════════ -->
+  <section class="aba oculto" data-aba="ajustes">
+    <h2 class="titulo-secao">Sincronização entre aparelhos</h2>
+    <div id="bloco-sync"></div>
+
+    <h2 class="titulo-secao">Backup local</h2>
+    <button class="botao-secundario" id="btn-backup">Baixar backup (.json)</button>
+    <button class="botao-secundario" id="btn-restaurar">Restaurar backup</button>
+
+    <h2 class="titulo-secao">Como usar o Plaud Note</h2>
+    <div class="aviso-sync">
+      <strong>Colar transcrição</strong>
+      <p>Grave no Plaud Note, abra o app dele e copie a transcrição ou o resumo.
+      Depois toque em "Nova evolução" aqui, cole o texto no campo HDA e marque
+      "Veio do Plaud Note" para guardar a origem.</p>
+    </div>
+
+    <h2 class="titulo-secao">Escrever com Apple Pencil</h2>
+    <div class="aviso-sync">
+      <strong>Anotação à mão</strong>
+      <p>No iPad, toque em "✎ Adicionar anotação à mão" dentro de uma evolução.
+      A área de desenho fica em branco, pronta pra caneta. Ative "Só aceitar caneta"
+      pra apoiar a mão no iPad sem desenhar sem querer.</p>
+    </div>
+  </section>
+
+</main>
+
+<button class="fab" id="btn-novo" aria-label="Nova evolução">+</button>
+
+<nav class="barra-abas">
+  <button class="aba-btn ativo" data-ir="saude"><span>🩺</span>Saúde</button>
+  <button class="aba-btn" data-ir="estudo"><span>📚</span>Estudo</button>
+  <button class="aba-btn" data-ir="documentos"><span>📄</span>Docs</button>
+  <button class="aba-btn" data-ir="ajustes"><span>⚙</span>Ajustes</button>
+</nav>
+
+<!-- ══════════ MODAL GENÉRICO ══════════ -->
+<div class="fundo-modal oculto" id="fundo-modal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-topo">
+      <h2 id="modal-titulo">Título</h2>
+      <button class="botao-icone" id="btn-fechar-modal" aria-label="Fechar">✕</button>
+    </div>
+    <div id="modal-corpo"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast oculto"></div>
+
+<input type="file" id="input-arquivo" class="oculto" accept=".json">
+
+<script src="config.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
