@@ -9,26 +9,35 @@ aparelho, e sincronizam entre aparelhos só se você configurar o Supabase (opci
 
 ## O site publicado
 
-**https://resonant-squirrel-56d52d.netlify.app/**
+**https://brunoaav.github.io/evolucao-saude/**
 
 Esse link funciona de qualquer lugar (celular, iPad, computador da empresa, com
-qualquer Wi-Fi ou dados). Está publicado numa conta Netlify (criada com e-mail
-pessoal) — não é mais o link anônimo antigo, que foi suspenso pelo próprio Netlify
-por não estar vinculado a uma conta.
+qualquer Wi-Fi ou dados). Está publicado via GitHub Pages (repositório
+`Brunoaav/evolucao-saude`, conta GitHub pessoal).
+
+(Existiu uma versão anterior no Netlify — `resonant-squirrel-56d52d.netlify.app` —
+abandonada porque a conta Netlify ficou sem "créditos" pra novos envios. Não usar
+mais esse link, ele ficou desatualizado.)
 
 ### Como atualizar o site quando o código mudar
 
-O Netlify não acompanha os arquivos automaticamente — é preciso reenviar:
+O GitHub não acompanha os arquivos automaticamente — é preciso reenviar:
 
-1. Gerar o zip da pasta: `cd ~/evolucao-saude && zip -r ../evolucao-saude.zip . -x ".*" -x "__MACOSX*"`
-2. Entrar em [app.netlify.com](https://app.netlify.com), abrir esse mesmo site
-   (não criar um site novo — senão o link muda).
-3. Ir na aba **"Deploys"** e arrastar o `evolucao-saude.zip` atualizado ali.
-4. O link continua o mesmo, só o conteúdo é atualizado.
+1. Entrar em [github.com/Brunoaav/evolucao-saude](https://github.com/Brunoaav/evolucao-saude).
+2. Clicar em **"Add file" → "Upload files"**.
+3. Abrir a pasta `evolucao-saude` no Finder, selecionar todos os arquivos de
+   dentro dela (Cmd+A) e arrastar pra essa área do GitHub (substituem os antigos
+   automaticamente pelo nome).
+4. Role a página, clique **"Commit changes"**.
+5. Espera uns 30-60 segundos — o link (`brunoaav.github.io/evolucao-saude/`)
+   atualiza sozinho, sem precisar mexer em mais nada.
 
-No Mac em uso, o **Safari deu erro** nesse envio (tanto a pasta quanto o zip) —
-funcionou normalmente pelo **Firefox**. Se o Safari voltar a dar erro num envio
-futuro, tente o Firefox antes de qualquer outra coisa.
+Inclui também o arquivo `lme-pronto.pdf` (o formulário oficial do LME, já com
+CNES, estabelecimento, nome e CNS do médico preenchidos) — sem ele, o botão
+"Abrir PDF oficial" dentro de Docs → LME não funciona.
+
+Esse fluxo funcionou direto pelo Firefox. Se o Safari der erro em algum envio,
+tente o Firefox antes de qualquer outra coisa (foi o que resolveu da vez anterior).
 
 ---
 

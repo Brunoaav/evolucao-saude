@@ -1037,17 +1037,11 @@
     },
     riscoCirurgico: {
       titulo: 'Risco cirúrgico',
-      campos: [
-        { id: 'paciente', label: 'Paciente', tipo: 'texto' },
-        { id: 'data', label: 'Data', tipo: 'data' },
-        { id: 'cirurgia', label: 'Cirurgia proposta', tipo: 'texto' },
-        { id: 'asa', label: 'Classificação ASA', tipo: 'texto', padrao: 'ASA II' },
-        { id: 'observacoes', label: 'Observações do exame', tipo: 'textarea', padrao: 'Ausência de sinais de descompensação cardiovascular no momento da avaliação.' }
-      ],
-      gerar: v => `Avaliação de risco cirúrgico\n\nPaciente: ${v.paciente || '(nome do paciente)'}\nData: ${formatarDataLonga(v.data)}\nCirurgia proposta: ${v.cirurgia || '(procedimento)'}\nClassificação ASA: ${v.asa}\n\n${v.observacoes}\n\nLiberado(a) para o procedimento proposto, do ponto de vista cardiológico, ressalvada avaliação anestésica e das demais especialidades envolvidas.`
+      especial: 'riscoCirurgico'
     },
     lme: {
       titulo: 'LME — Laudo de Medicamentos de Alto Custo',
+      arquivoPdf: 'lme-pronto.pdf',
       campos: [
         { id: 'cnes', label: '1 — Número do CNES', tipo: 'texto', padrao: '2283' },
         { id: 'estabelecimento', label: '2 — Estabelecimento de saúde solicitante', tipo: 'texto', padrao: 'FBHC' },
@@ -1116,7 +1110,14 @@
   function corpoFormularioDocumento(tipo) {
     const hoje = new Date().toISOString().slice(0, 10);
     const camposHtml = tipo.campos.map(c => campoDocumento(c, c.tipo === 'data' ? hoje : (c.padrao || ''))).join('');
+    const linkArquivoHtml = tipo.arquivoPdf ? `
+      <a class="botao-primario" style="display:block;text-align:center;text-decoration:none;margin-bottom:16px"
+         href="${tipo.arquivoPdf}" target="_blank" rel="noopener">📄 Abrir PDF oficial (CNES/estabelecimento/médico já preenchidos)</a>
+      <p class="ajuda">Esse PDF é o formulário oficial de verdade, com campos preenchíveis — abre no leitor de PDF do
+      aparelho, você só completa os dados do paciente e pode imprimir direto. O texto abaixo é um resumo, caso
+      prefira colar em outro lugar.</p>` : '';
     return `
+      ${linkArquivoHtml}
       ${camposHtml}
       <h2 class="titulo-secao">Texto pronto</h2>
       <div class="texto-corrido" id="doc-resultado"></div>
@@ -1146,9 +1147,138 @@
     });
   }
 
+  // ── Risco cirúrgico (formulário dedicado: exame físico, exames, RCRI/EMAPO/ACP, conduta) ──
+
+  const RCRI_CRITERIOS = [
+    'Cirurgia de alto risco (intraperitoneal, intratorácica ou vascular suprainguinal)',
+    'Cardiopatia isquêmica (IAM prévio, teste ergométrico positivo, angina, uso de nitrato ou onda Q no ECG)',
+    'Insuficiência cardíaca congestiva (história de ICC, edema pulmonar, dispneia paroxística noturna, 3ª bulha ou estase em RX de tórax)',
+    'Doença cerebrovascular (AVC ou AIT prévios)',
+    'Diabetes mellitus em uso de insulina',
+    'Creatinina sérica pré-operatória > 2,0 mg/dL'
+  ];
+
+  function rotuloRCRI(pontos) {
+    if (pontos === 0) return 'Classe I — risco baixo (≈0,4% de complicação cardíaca maior)';
+    if (pontos === 1) return 'Classe II — risco baixo (≈0,9%)';
+    if (pontos === 2) return 'Classe III — risco intermediário (≈6,6%)';
+    return 'Classe IV — risco alto (≈11%)';
+  }
+
+  function corpoRiscoCirurgico() {
+    const hoje = new Date().toISOString().slice(0, 10);
+    return `
+      ${campoDocumento({ id: 'paciente', label: 'Paciente', tipo: 'texto' }, '')}
+      ${campoDocumento({ id: 'data', label: 'Data', tipo: 'data' }, hoje)}
+      ${campoDocumento({ id: 'cirurgia', label: 'Cirurgia/procedimento proposto', tipo: 'texto' }, '')}
+      ${campoDocumento({ id: 'exameFisico', label: 'Exame físico', tipo: 'textarea' },
+        'Estado geral: consciente, orientado(a), afebril, normocorado(a), anictérico(a) e acianótico(a).\nCardiovascular: Bulhas rítmicas, normofonéticas, sem sopros.\nRespiratório: MV presentes bilateralmente, ausência de RA.')}
+      ${campoDocumento({ id: 'examesComplementares', label: 'Exames complementares (labs, ECO, Holter...)', tipo: 'textarea' }, '')}
+
+      <div class="campo">
+        <label>Sistema de classificação de risco</label>
+        <select id="doc-sistema">
+          <option value="RCRI">RCRI (Índice de Lee) — calculado automaticamente</option>
+          <option value="EMAPO">EMAPO — você informa o resultado</option>
+          <option value="ACP">ACP — você informa o resultado</option>
+        </select>
+      </div>
+
+      <div id="bloco-rcri">
+        ${RCRI_CRITERIOS.map((criterio, i) => `
+          <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;text-transform:none;font-size:13.5px;font-weight:400">
+            <input type="checkbox" class="rcri-item" data-indice="${i}" style="width:auto;margin-top:3px;flex:none">
+            <span>${criterio}</span>
+          </label>`).join('')}
+        <p class="ajuda" id="rcri-resultado"></p>
+      </div>
+
+      <div class="oculto" id="bloco-classificacao-manual">
+        ${campoDocumento({ id: 'classificacao', label: 'Classificação de risco obtida', tipo: 'texto' }, '')}
+      </div>
+
+      ${campoDocumento({ id: 'conduta', label: 'Conduta perioperatória', tipo: 'textarea' },
+        'Risco inerente ao procedimento.\nAvaliar necessidade de suspensão/ponte de anticoagulante conforme uso prévio.\nSeriar ECG e troponina no pós-operatório.\nSolicitar troponina basal.\nManter demais medicações de uso prévio.')}
+
+      <h2 class="titulo-secao">Texto pronto</h2>
+      <div class="texto-corrido" id="doc-resultado"></div>
+      <button class="botao-primario" id="btn-copiar-documento">📋 Copiar texto</button>
+    `;
+  }
+
+  function gerarTextoRiscoCirurgico(v) {
+    const linhas = [
+      'Avaliação de risco cirúrgico',
+      '',
+      `Paciente: ${v.paciente || '(nome do paciente)'}`,
+      `Data: ${formatarDataLonga(v.data)}`,
+      `Cirurgia/procedimento proposto: ${v.cirurgia || '(procedimento)'}`,
+      '',
+      'Exame físico:',
+      v.exameFisico
+    ];
+    if (v.examesComplementares) linhas.push('', 'Exames complementares:', v.examesComplementares);
+    linhas.push('');
+    if (v.sistema === 'RCRI') {
+      linhas.push(`Classificação de risco (RCRI — Índice de Lee): ${v.criteriosRcri} critério(s) presente(s) — ${rotuloRCRI(v.criteriosRcri)}`);
+    } else {
+      linhas.push(`Classificação de risco (${v.sistema}): ${v.classificacao || '___'}`);
+    }
+    linhas.push('', 'Conduta perioperatória:', v.conduta, '',
+      'Liberado(a) para o procedimento proposto, do ponto de vista cardiológico, ressalvada avaliação anestésica e das demais especialidades envolvidas.');
+    return linhas.join('\n');
+  }
+
+  function montarRiscoCirurgico() {
+    const camposSimples = ['paciente', 'data', 'cirurgia', 'exameFisico', 'examesComplementares', 'sistema', 'classificacao', 'conduta'];
+    const selSistema = document.getElementById('doc-sistema');
+    const blocoRcri = document.getElementById('bloco-rcri');
+    const blocoManual = document.getElementById('bloco-classificacao-manual');
+
+    function coletar() {
+      const v = {};
+      camposSimples.forEach(id => { v[id] = document.getElementById('doc-' + id).value; });
+      v.criteriosRcri = document.querySelectorAll('.rcri-item:checked').length;
+      return v;
+    }
+
+    function atualizar() {
+      document.getElementById('doc-resultado').textContent = gerarTextoRiscoCirurgico(coletar());
+      document.getElementById('rcri-resultado').textContent =
+        `${document.querySelectorAll('.rcri-item:checked').length} ponto(s) — ${rotuloRCRI(document.querySelectorAll('.rcri-item:checked').length)}`;
+    }
+
+    selSistema.addEventListener('change', () => {
+      const ehRcri = selSistema.value === 'RCRI';
+      blocoRcri.classList.toggle('oculto', !ehRcri);
+      blocoManual.classList.toggle('oculto', ehRcri);
+      atualizar();
+    });
+
+    camposSimples.forEach(id => {
+      if (id === 'sistema') return;
+      const el = document.getElementById('doc-' + id);
+      el.addEventListener('input', atualizar);
+      el.addEventListener('change', atualizar);
+    });
+    document.querySelectorAll('.rcri-item').forEach(cb => cb.addEventListener('change', atualizar));
+
+    atualizar();
+
+    document.getElementById('btn-copiar-documento').addEventListener('click', async () => {
+      const ok = await copiarTexto(gerarTextoRiscoCirurgico(coletar()));
+      toast(ok ? 'Texto copiado!' : 'Não copiou automaticamente — toque e segure no texto pra selecionar e copiar.');
+    });
+  }
+
   function abrirDocumento(chave) {
     const tipo = TIPOS_DOCUMENTO[chave];
     if (!tipo) return;
+    if (tipo.especial === 'riscoCirurgico') {
+      abrirModal(tipo.titulo, corpoRiscoCirurgico());
+      montarRiscoCirurgico();
+      return;
+    }
     abrirModal(tipo.titulo, corpoFormularioDocumento(tipo));
     montarFormularioDocumento(tipo);
   }
